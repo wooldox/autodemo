@@ -13,8 +13,8 @@ jobs:
     name: Validate skill
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Agent Skills spec check
@@ -26,7 +26,7 @@ jobs:
           for f in .claude-plugin/*.json skills/autodemo/package.json examples/*.json; do
             python -m json.tool "$f" > /dev/null && echo "ok $f"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Scripts parse
@@ -37,8 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install ffmpeg
@@ -63,7 +63,7 @@ jobs:
           d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 sample.mp4)
           echo "duration $d s"
           awk -v d="$d" 'BEGIN { exit !(d > 10 && d < 60) }'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: recordings
