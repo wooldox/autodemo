@@ -1,0 +1,5 @@
+node_modules/
+.autodemo/
+*-work/
+*.mp4
+!docs/*.mp4

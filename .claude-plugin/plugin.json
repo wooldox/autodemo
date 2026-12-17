@@ -1,0 +1,10 @@
+{
+  "name": "autodemo",
+  "version": "0.1.0",
+  "description": "Record demo videos of web features: your agent clicks through the flow with a visible cursor and captions, and saves an MP4 (or GIF) ready for GitHub PRs, Slack and more.",
+  "author": { "name": "wooldox", "url": "https://github.com/wooldox" },
+  "homepage": "https://github.com/wooldox/autodemo",
+  "repository": "https://github.com/wooldox/autodemo",
+  "license": "MIT",
+  "keywords": ["demo", "video", "screen-recording", "playwright", "gif", "walkthrough", "pull-request"]
+}

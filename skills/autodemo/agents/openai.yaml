@@ -1,0 +1,4 @@
+interface:
+  display_name: "Autodemo"
+  short_description: "Record a demo video of a web feature"
+  default_prompt: "Record a short demo video of the feature I just built: open the app, click through the flow with a visible cursor and captions, and give me the MP4."

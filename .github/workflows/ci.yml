@@ -1,0 +1,72 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate skill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Agent Skills spec check
+        run: |
+          pip install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
+          skills-ref validate skills/autodemo
+      - name: Plugin manifests are valid JSON
+        run: |
+          for f in .claude-plugin/*.json skills/autodemo/package.json examples/*.json; do
+            python -m json.tool "$f" > /dev/null && echo "ok $f"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scripts parse
+        run: for f in skills/autodemo/scripts/*.mjs; do node --check "$f" && echo "ok $f"; done
+
+  record:
+    name: Record the sample app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install the skill's runtime
+        working-directory: skills/autodemo
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Doctor
+        run: node skills/autodemo/scripts/doctor.mjs
+      - name: Rehearse
+        run: node skills/autodemo/scripts/record.mjs examples/sample-app.storyboard.json --dry-run --out "$RUNNER_TEMP/out/sample.mp4"
+      - name: Record desktop with a GIF
+        run: node skills/autodemo/scripts/record.mjs examples/sample-app.storyboard.json --gif --out "$RUNNER_TEMP/out/sample.mp4"
+      - name: Record mobile, dark
+        run: node skills/autodemo/scripts/record.mjs examples/sample-app.storyboard.json --viewport mobile --color-scheme dark --out "$RUNNER_TEMP/out/sample-mobile-dark.mp4"
+      - name: Check the outputs
+        run: |
+          cd "$RUNNER_TEMP/out"
+          for f in sample.mp4 sample.gif sample-mobile-dark.mp4; do
+            test -s "$f" || { echo "missing $f"; exit 1; }
+          done
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 sample.mp4)
+          echo "duration $d s"
+          awk -v d="$d" 'BEGIN { exit !(d > 10 && d < 60) }'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recordings
+          path: ${{ runner.temp }}/out
+          include-hidden-files: true
+          retention-days: 7

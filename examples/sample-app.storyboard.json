@@ -1,0 +1,42 @@
+{
+  "title": "Arcade League leaderboard",
+  "serve": "./sample-app",
+  "viewport": "laptop",
+  "setup": [
+    { "open": "/" },
+    { "wait_for": "role=table" },
+    { "expect": { "target": "role=row >> nth=1", "text": "1" } }
+  ],
+  "scenes": [
+    {
+      "name": "This week",
+      "steps": [
+        { "caption": "The new leaderboard: this week's top players" },
+        { "scroll": { "y": 520, "within": "[aria-label=Rankings]", "duration_ms": 1400 } },
+        { "hold": 0.6 },
+        { "scroll": { "y": -520, "duration_ms": 900 } }
+      ]
+    },
+    {
+      "name": "Past weeks",
+      "steps": [
+        { "click": "role=tab[name=\"Past weeks\"]" },
+        { "expect": { "target": "role=tab[selected]", "text": "Past weeks" } },
+        { "caption": "Past weeks are one tab away" },
+        { "hold": 1 }
+      ]
+    },
+    {
+      "name": "Search and details",
+      "steps": [
+        { "type": { "target": "placeholder=Search players", "text": "ada" } },
+        { "expect": "text=Ada Byte" },
+        { "caption": "Search, then open a player for details" },
+        { "click": "role=row[name=/Ada Byte/]" },
+        { "expect": { "target": "[aria-label=\"Player details\"] h2", "text": "Ada Byte" } },
+        { "hold": 1.6 },
+        { "click": "role=button[name=\"Close\"]" }
+      ]
+    }
+  ]
+}

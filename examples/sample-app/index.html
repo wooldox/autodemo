@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcade League: Leaderboard</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #fff; --ink: #1d1b22; --muted: #6b6775; --line: #e8e5ee;
+    --accent: #6d4aff; --accent-ink: #fff; --gold: #f2b705; --silver: #9aa3ad; --bronze: #c77b30;
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121117; --panel: #1c1a24; --ink: #f1eff6; --muted: #a39fae; --line: #2d2a38; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); min-height: 100vh; display: grid; place-items: start center; padding: 32px 16px; }
+  .card { width: min(1000px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px rgba(20, 10, 60, .08); overflow: hidden; }
+  header { padding: 24px 28px 0; display: flex; align-items: center; gap: 14px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #ff6ad5); display: grid; place-items: center; color: #fff; font-weight: 800; }
+  h1 { font-size: 22px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 18px 28px; flex-wrap: wrap; }
+  [role=tablist] { display: inline-flex; background: var(--bg); border-radius: 999px; padding: 4px; position: relative; }
+  [role=tab] { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer; position: relative; z-index: 1; transition: color .2s; white-space: nowrap; }
+  @media (max-width: 520px) { [role=tab] { padding: 8px 11px; } header, .bar, th, td { padding-left: 18px; padding-right: 18px; } }
+  [role=tab][aria-selected=true] { color: var(--accent-ink); }
+  .thumb { position: absolute; top: 4px; bottom: 4px; border-radius: 999px; background: var(--accent); transition: left .25s cubic-bezier(.3,.7,.2,1), width .25s cubic-bezier(.3,.7,.2,1); }
+  input[type=search] { flex: 1; min-width: 160px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 9px 12px; font: inherit; }
+  .list { max-height: calc(100vh - 230px); overflow-y: auto; border-top: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; }
+  th { position: sticky; top: 0; background: var(--panel); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 28px; border-bottom: 1px solid var(--line); }
+  td { padding: 12px 28px; border-bottom: 1px solid var(--line); }
+  tbody tr { cursor: pointer; transition: background .15s; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .rank { width: 70px; font-weight: 700; color: var(--muted); }
+  .medal { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 13px; }
+  .player { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .score { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  aside { z-index: 10; position: fixed; inset: 0 0 0 auto; width: min(360px, 92vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: -20px 0 60px rgba(0,0,0,.12); padding: 28px; transform: translateX(105%); transition: transform .3s cubic-bezier(.3,.7,.2,1); }
+  aside.open { transform: none; }
+  aside h2 { margin: 12px 0 4px; }
+  aside .stat { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  aside button { margin-top: 20px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main class="card">
+  <header>
+    <div class="logo">AL</div>
+    <div><h1>Leaderboard</h1><p>Arcade League · season 4</p></div>
+  </header>
+  <div class="bar">
+    <div role="tablist" aria-label="Period">
+      <span class="thumb"></span>
+      <button role="tab" aria-selected="true" data-period="week">This week</button>
+      <button role="tab" aria-selected="false" data-period="past">Past weeks</button>
+      <button role="tab" aria-selected="false" data-period="all">All time</button>
+    </div>
+    <input type="search" placeholder="Search players" aria-label="Search players">
+  </div>
+  <div class="list" aria-label="Rankings">
+    <table>
+      <thead><tr><th>Rank</th><th>Player</th><th style="text-align:right">Score</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" hidden>No players match.</div>
+  </div>
+</main>
+<aside aria-label="Player details">
+  <div class="avatar" style="width:56px;height:56px;font-size:20px"></div>
+  <h2></h2>
+  <p style="color:var(--muted);margin:0"></p>
+  <div class="stat"><span>Score</span><strong data-k="score"></strong></div>
+  <div class="stat"><span>Games played</span><strong data-k="games"></strong></div>
+  <div class="stat"><span>Best streak</span><strong data-k="streak"></strong></div>
+  <button type="button">Close</button>
+</aside>
+<script>
+  const NAMES = ['Ada Byte', 'Grace Loop', 'Linus Stack', 'Mia Pixel', 'Theo Vector', 'Nora Cache', 'Iris Query', 'Omar Kernel', 'Lena Shader', 'Kai Sprite',
+    'Zoe Lambda', 'Ravi Packet', 'Elsa Tensor', 'Hugo Script', 'Yuki Render', 'Finn Socket', 'Ava Matrix', 'Leo Buffer', 'Maya Async', 'Noah Thread',
+    'Sara Router', 'Ivan Hash', 'Lucy Pointer', 'Max Daemon', 'Rosa Index'];
+  const COLORS = ['#6d4aff', '#ff6ad5', '#18b3a4', '#f08c00', '#3b82f6', '#e5484d', '#7c66dc', '#30a46c'];
+  // Deterministic scores per period, so every recording looks the same.
+  const rand = seed => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const board = period => {
+    const r = rand({ week: 7, past: 19, all: 31 }[period]);
+    const base = { week: 4200, past: 3800, all: 52000 }[period];
+    return NAMES.map((name, i) => ({ name, color: COLORS[i % COLORS.length], score: Math.round(base * (0.35 + r() * 0.65)), games: 8 + Math.round(r() * 60), streak: 1 + Math.round(r() * 14) }))
+      .sort((a, b) => b.score - a.score);
+  };
+  const MEDALS = ['var(--gold)', 'var(--silver)', 'var(--bronze)'];
+  const PERIOD_LABEL = { week: 'This week', past: 'Past weeks', all: 'All time' };
+  let period = 'week', query = '';
+  const tbody = document.querySelector('tbody'), empty = document.querySelector('.empty');
+  const initials = n => n.split(' ').map(w => w[0]).join('');
+  function render() {
+    const rows = board(period).map((p, i) => ({ ...p, rank: i + 1 })).filter(p => p.name.toLowerCase().includes(query));
+    tbody.innerHTML = rows.map(p => `<tr data-name="${p.name}">
+      <td class="rank">${p.rank <= 3 ? `<span class="medal" style="background:${MEDALS[p.rank - 1]}">${p.rank}</span>` : '#' + p.rank}</td>
+      <td><span class="player"><span class="avatar" style="background:${p.color}">${initials(p.name)}</span>${p.name}</span></td>
+      <td class="score">${p.score.toLocaleString('en-US')}</td></tr>`).join('');
+    empty.hidden = rows.length > 0;
+    tbody._rows = rows;
+  }
+  const thumb = document.querySelector('.thumb');
+  const moveThumb = () => { const t = document.querySelector('[role=tab][aria-selected=true]'); thumb.style.left = t.offsetLeft + 'px'; thumb.style.width = t.offsetWidth + 'px'; };
+  document.querySelectorAll('[role=tab]').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === tab));
+    period = tab.dataset.period; moveThumb(); render();
+    document.querySelector('.list').scrollTop = 0;
+  }));
+  document.querySelector('input[type=search]').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+  const aside = document.querySelector('aside');
+  tbody.addEventListener('click', e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const p = tbody._rows.find(r => r.name === tr.dataset.name);
+    const av = aside.querySelector('.avatar'); av.textContent = initials(p.name); av.style.background = p.color;
+    aside.querySelector('h2').textContent = p.name;
+    aside.querySelector('p').textContent = `Rank #${p.rank} · ${PERIOD_LABEL[period]}`;
+    for (const k of ['score', 'games', 'streak']) aside.querySelector(`[data-k=${k}]`).textContent = p[k].toLocaleString('en-US');
+    aside.classList.add('open');
+  });
+  aside.querySelector('button').addEventListener('click', () => aside.classList.remove('open'));
+  render(); requestAnimationFrame(moveThumb); addEventListener('resize', moveThumb);
+</script>
+</body>
+</html>
